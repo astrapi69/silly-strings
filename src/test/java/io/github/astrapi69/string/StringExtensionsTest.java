@@ -20,10 +20,12 @@
  */
 package io.github.astrapi69.string;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Comparator;
@@ -747,6 +749,78 @@ public class StringExtensionsTest extends BaseTestCase
 		{
 			assertTrue(intArray[i] == expectedIntArray[i]);
 		}
+	}
+
+	@Test
+	public void testToIntegerArrayWithSpaceDelimiter()
+	{
+		assertArrayEquals(new int[] { 12, 34 }, StringExtensions.toIntegerArray("12 34", " "));
+	}
+
+	@Test
+	public void testToIntegerArrayWithWhitespacePattern()
+	{
+		assertArrayEquals(new int[] { 12, 34 }, StringExtensions.toIntegerArray("12\t34", "\t"));
+		assertArrayEquals(new int[] { -12, 34, -5 },
+			StringExtensions.toIntegerArray(" -12\t 34\r\n-5 ", "\\s+"));
+	}
+
+	@Test
+	public void testToIntegerArrayWithWhitespaceInDelimiter()
+	{
+		assertArrayEquals(new int[] { 12, 34 }, StringExtensions.toIntegerArray("12, 34", ", "));
+		assertArrayEquals(new int[] { 12, 34, 56 },
+			StringExtensions.toIntegerArray("12,  34, 56", ",\\s+"));
+	}
+
+	@Test
+	public void testToIntegerArrayWithTrailingDelimiter()
+	{
+		assertArrayEquals(new int[] { 12, 34 }, StringExtensions.toIntegerArray("12, 34, ", ", "));
+		assertArrayEquals(new int[] { 12, 34 },
+			StringExtensions.toIntegerArray("12,\t34,\r\n", ",\\s+"));
+		assertArrayEquals(new int[] { 12, 34 },
+			StringExtensions.toIntegerArray(" 12, 34,  ", ", "));
+	}
+
+	@Test
+	public void testToIntegerArrayWithAdjacentDelimiters()
+	{
+		assertArrayEquals(new int[] { 12, 34 },
+			StringExtensions.toIntegerArray("12, 34", "\\s+|,"));
+		assertArrayEquals(new int[] { 12, 34 },
+			StringExtensions.toIntegerArray("12 , 34", "[, ]+"));
+		assertArrayEquals(new int[] { 12, 34 },
+			StringExtensions.toIntegerArray("12  34", "\\s+|,"));
+		assertArrayEquals(new int[] { -12, 34 },
+			StringExtensions.toIntegerArray("-12,\t+34", "\\t|,"));
+		assertArrayEquals(new int[] { 12, 34 },
+			StringExtensions.toIntegerArray("12: :34", "::|\\s+"));
+		assertArrayEquals(new int[] { 12, 34, 56 },
+			StringExtensions.toIntegerArray("12\t34,56", "\\s+|,"));
+	}
+
+	@Test
+	public void testToIntegerArrayDoesNotJoinSeparateNumbers()
+	{
+		assertThrows(NumberFormatException.class,
+			() -> StringExtensions.toIntegerArray("12 34, ", ", "));
+		assertThrows(NumberFormatException.class,
+			() -> StringExtensions.toIntegerArray("12\t34, 56", "\\s+|,"));
+		assertThrows(NumberFormatException.class,
+			() -> StringExtensions.toIntegerArray("12,,34", "\\s+|,"));
+		assertThrows(NumberFormatException.class,
+			() -> StringExtensions.toIntegerArray("12  34", " "));
+	}
+
+	@Test
+	public void testToIntegerArrayIgnoresWhitespaceOutsideTheDelimiter()
+	{
+		assertArrayEquals(new int[] { 12, 34 }, StringExtensions.toIntegerArray("12|34", "\\|"));
+		assertArrayEquals(new int[] { 12, 34, 56 },
+			StringExtensions.toIntegerArray(" 12::34: :56 ", "::"));
+		assertArrayEquals(new int[] { 12, 34, 56 },
+			StringExtensions.toIntegerArray("12: :34 :: 56", "\\s*::\\s*"));
 	}
 
 	/**
