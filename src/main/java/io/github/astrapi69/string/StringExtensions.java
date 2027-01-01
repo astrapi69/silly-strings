@@ -21,6 +21,7 @@
 package io.github.astrapi69.string;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -41,6 +42,9 @@ import org.apache.commons.lang3.StringUtils;
  */
 public final class StringExtensions
 {
+	/** Signed decimal numbers in the input before whitespace is removed. */
+	private static final Pattern INTEGER_TOKEN = Pattern.compile("[+-]?\\p{javaDigit}+");
+
 	/** A char array from the hexadecimal digits. */
 	private static final char[] HEXADECIMAL_DIGITS = { '0', '1', '2', '3', '4', '5', '6', '7', '8',
 			'9', 'A', 'B', 'C', 'D', 'E', 'F' };
@@ -803,11 +807,16 @@ public final class StringExtensions
 	 * into an integer array. Note: A valid {@link String} object holds only integer values
 	 * delimited with the given delimiter. Example: A valid {@link String} object is "12, 13, 14,
 	 * 16, 17, 18" that results in an integer array of [12, 13, 14, 16, 17, 18]
+	 * <p>
+	 * If the delimiter matches whitespace, removing that whitespace must not join separate
+	 * integers. For example, {@code "\\s+|,"} splits both {@code "12 34"} and {@code "12, 34"} into
+	 * two numbers. Otherwise whitespace is removed before splitting as usual.
+	 * </p>
 	 *
 	 * @param integerArrayAsString
 	 *            the integer array as string
 	 * @param delimiter
-	 *            the delimiter
+	 *            the delimiter as a regular expression, for example {@code "\\s+"} for whitespace
 	 * @return the created integer array from the given {@link String}
 	 * @throws NumberFormatException
 	 *             is thrown if the given {@link String} is not valid.
@@ -817,15 +826,29 @@ public final class StringExtensions
 	{
 		Objects.requireNonNull(integerArrayAsString);
 		Objects.requireNonNull(delimiter);
-		final String[] splittedNumbers = integerArrayAsString.replaceAll("\\s", "")
-			.split(delimiter);
-		final int[] integerArray = new int[splittedNumbers.length];
-		for (int i = 0; i < splittedNumbers.length; i++)
+		final Pattern separator = Pattern.compile(delimiter);
+		final String compact = integerArrayAsString.replaceAll("\\s", "");
+		final String[] numbers = separator.split(compact);
+
+		// Keep ignoring spaces around punctuation when doing so preserves every integer.
+		// For example, "\\s+|," should handle both "12, 34" and "12 34".
+		if (!compact.equals(integerArrayAsString)
+			&& separator.matcher(integerArrayAsString).results()
+				.anyMatch(match -> StringUtils.containsWhitespace(match.group()))
+			&& !Arrays.equals(numbers, INTEGER_TOKEN.matcher(integerArrayAsString).results()
+				.map(match -> match.group()).toArray(String[]::new)))
 		{
-			final int currentNumber = Integer.parseInt(splittedNumbers[i]);
-			integerArray[i] = currentNumber;
+			// A trailing delimiter such as ", " must be matched before trimming its space.
+			final String[] fields = separator.split(integerArrayAsString.stripLeading());
+			int end = fields.length;
+			while (end > 1 && fields[end - 1].isBlank())
+			{
+				end--;
+			}
+			return Arrays.stream(fields, 0, end).mapToInt(field -> Integer.parseInt(field.strip()))
+				.toArray();
 		}
-		return integerArray;
+		return Arrays.stream(numbers).mapToInt(Integer::parseInt).toArray();
 	}
 
 	/**
