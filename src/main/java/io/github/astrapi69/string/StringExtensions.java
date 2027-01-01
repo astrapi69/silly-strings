@@ -809,8 +809,8 @@ public final class StringExtensions
 	 * 16, 17, 18" that results in an integer array of [12, 13, 14, 16, 17, 18]
 	 * <p>
 	 * If the delimiter matches whitespace, removing that whitespace must not join separate
-	 * integers. For example, {@code "\\s+|,"} splits both {@code "12 34"} and {@code "12, 34"}
-	 * into two numbers. Otherwise whitespace is removed before splitting as usual.
+	 * integers. For example, {@code "\\s+|,"} splits both {@code "12 34"} and {@code "12, 34"} into
+	 * two numbers. Otherwise whitespace is removed before splitting as usual.
 	 * </p>
 	 *
 	 * @param integerArrayAsString

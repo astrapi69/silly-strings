@@ -755,6 +755,7 @@ public class StringExtensionsTest extends BaseTestCase
 	public void testToIntegerArrayWithSpaceDelimiter()
 	{
 		assertArrayEquals(new int[] { 12, 34 }, StringExtensions.toIntegerArray("12 34", " "));
+		assertThrows(NumberFormatException.class, () -> StringExtensions.toIntegerArray(" ", " "));
 	}
 
 	@Test
@@ -816,6 +817,7 @@ public class StringExtensionsTest extends BaseTestCase
 	@Test
 	public void testToIntegerArrayIgnoresWhitespaceOutsideTheDelimiter()
 	{
+		assertArrayEquals(new int[] { 12, 3 }, StringExtensions.toIntegerArray("1 2,3", ","));
 		assertArrayEquals(new int[] { 12, 34 }, StringExtensions.toIntegerArray("12|34", "\\|"));
 		assertArrayEquals(new int[] { 12, 34, 56 },
 			StringExtensions.toIntegerArray(" 12::34: :56 ", "::"));
